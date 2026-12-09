@@ -4,6 +4,8 @@ Stride is a mobile-first community running discovery and booking prototype.
 
 ## Screenshots
 
+All screenshots use the same 16:9 landscape framing.
+
 ### Onboarding
 
 First-run runner passport collection.
