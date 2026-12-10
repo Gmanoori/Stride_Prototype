@@ -2,6 +2,4 @@
 <resources>
     <string name="app_name">Stride</string>
     <string name="title_activity_main">Stride</string>
-    <string name="package_name">com.runclubv1.stride</string>
-    <string name="custom_url_scheme">com.runclubv1.stride</string>
 </resources>
