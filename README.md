@@ -57,6 +57,19 @@ npm run dev -- --host 127.0.0.1 --port 5174
 
 Open `http://127.0.0.1:5174`.
 
+## Publish with Vercel
+
+The project is configured for Vercel builds and React Router deep links. No custom CI/CD setup is needed.
+
+1. Import the existing GitHub repository (`Gmanoori/Stride_Prototype`) in the [Vercel dashboard](https://vercel.com/new).
+2. Keep the detected Vite settings: build command `npm run build`, output directory `dist`.
+3. If using Supabase, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the Vercel project's environment variables, then redeploy.
+4. Deploy. Vercel will provide a public URL you can open on your phone.
+
+Once the GitHub repository is connected, Vercel automatically builds and deploys new commits. Alternatively, you can deploy manually from this folder with `npx vercel` and promote a deployment with `npx vercel --prod`.
+
+Only use the Supabase publishable/anon key in browser environment variables; never add a service-role key. This prototype collects personal details, so use test data until authentication and production data protections are in place.
+
 ## Supabase Setup
 
 Copy Supabase project values into a `.env.local` file:
