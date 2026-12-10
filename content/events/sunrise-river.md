@@ -1,5 +1,6 @@
 ---
 id: sunrise-river
+sort_order: 2
 title: Sunrise River Stride
 club: harbor-striders
 date: 2026-12-12

@@ -2,6 +2,8 @@ package com.runclubv1.stride
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -97,6 +99,7 @@ fun BookingsScreen(
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun TrackScreen(
     state: AppUiState,
     viewModel: StrideViewModel,
@@ -210,22 +213,59 @@ fun TrackScreen(
         }
         item {
             StrideCard {
-                SectionTitle("Connect a running app", "Open a supported app or its Play Store listing.")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionTitle("Connect a running app", "Open an app or view its Play Store listing.")
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     QuietButton("Strava") {
                         launchRunApp(
                             context,
-                            "strava://",
-                            "https://play.google.com/store/apps/details?id=com.strava",
                             "com.strava",
+                            "https://play.google.com/store/apps/details?id=com.strava",
                         )
                     }
                     QuietButton("Nike Run Club") {
                         launchRunApp(
                             context,
-                            "nike-run-club://",
-                            "https://play.google.com/store/apps/details?id=com.nike.plusone",
-                            "com.nike.plusone",
+                            "com.nike.plusgps",
+                            "https://play.google.com/store/apps/details?id=com.nike.plusgps",
+                        )
+                    }
+                    QuietButton("adidas Running") {
+                        launchRunApp(
+                            context,
+                            "com.runtastic.android",
+                            "https://play.google.com/store/apps/details?id=com.runtastic.android",
+                        )
+                    }
+                    QuietButton("Runkeeper") {
+                        launchRunApp(
+                            context,
+                            "com.fitnesskeeper.runkeeper.pro",
+                            "https://play.google.com/store/apps/details?id=com.fitnesskeeper.runkeeper.pro",
+                        )
+                    }
+                    QuietButton("Google Fit") {
+                        launchRunApp(
+                            context,
+                            "com.google.android.apps.fitness",
+                            "https://play.google.com/store/apps/details?id=com.google.android.apps.fitness",
+                        )
+                    }
+                    QuietButton("AllTrails") {
+                        launchRunApp(
+                            context,
+                            "com.alltrails.alltrails",
+                            "https://play.google.com/store/apps/details?id=com.alltrails.alltrails",
+                        )
+                    }
+                    QuietButton("RunBuddy") {
+                        launchRunApp(
+                            context,
+                            "com.runbuddy.prod",
+                            "https://play.google.com/store/apps/details?id=com.runbuddy.prod",
                         )
                     }
                 }

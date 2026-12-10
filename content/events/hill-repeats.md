@@ -1,5 +1,6 @@
 ---
 id: hill-repeats
+sort_order: 3
 title: Hill Repeats & Core
 club: summit-run-club
 date: 2026-12-15

@@ -1,5 +1,6 @@
 ---
 id: inaugural-loop
+sort_order: 1
 title: Inaugural Loop
 club: couch-to-curb
 date: 2026-12-13

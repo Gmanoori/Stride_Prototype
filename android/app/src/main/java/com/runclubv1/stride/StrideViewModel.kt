@@ -17,6 +17,7 @@ class StrideViewModel(application: Application) : AndroidViewModel(application) 
     private val _state = MutableStateFlow(
         AppUiState(
             runnerToken = repository.runnerToken(),
+            themeMode = repository.loadThemeMode(),
             passport = repository.loadPassport(),
             bookings = repository.loadBookings(),
             loggedRuns = repository.loadRuns(),
@@ -30,6 +31,12 @@ class StrideViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateDraft(draft: PassportDraft) {
         _state.update { it.copy(draft = draft) }
+    }
+
+    fun setThemeMode(themeMode: StrideThemeMode) {
+        if (_state.value.themeMode == themeMode) return
+        repository.saveThemeMode(themeMode)
+        _state.update { it.copy(themeMode = themeMode) }
     }
 
     fun nextOnboardingStep() {
@@ -229,6 +236,6 @@ class StrideViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     companion object {
-        const val ONBOARDING_STEPS = 12
+        const val ONBOARDING_STEPS = 13
     }
 }

@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <queries>
+        <package android:name="com.strava" />
+        <package android:name="com.nike.plusgps" />
+        <package android:name="com.runtastic.android" />
+        <package android:name="com.fitnesskeeper.runkeeper.pro" />
+        <package android:name="com.google.android.apps.fitness" />
+        <package android:name="com.alltrails.alltrails" />
+        <package android:name="com.runbuddy.prod" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

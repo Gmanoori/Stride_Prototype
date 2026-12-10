@@ -89,8 +89,14 @@ enum class EventFilter(val label: String) {
     POPULAR("Popular"),
 }
 
+enum class StrideThemeMode(val label: String, val description: String) {
+    DAY("Daylight", "Flowing water"),
+    NIGHT("Night sky", "Drifting stars"),
+}
+
 data class AppUiState(
     val runnerToken: String,
+    val themeMode: StrideThemeMode = StrideThemeMode.DAY,
     val passport: RunnerPassport? = null,
     val draft: PassportDraft = PassportDraft(),
     val onboardingStep: Int = 0,

@@ -20,4 +20,20 @@ class CatalogTest {
     fun differentKnownPincodesHavePositiveDistance() {
         assertTrue(Catalog.distanceBetweenPincodes("560001", "560080")!! > 0.0)
     }
+
+    @Test
+    fun catalogDataIsGeneratedFromMarkdownContent() {
+        assertEquals(3, Catalog.events.size)
+        assertEquals(3, Catalog.clubs.size)
+        assertEquals("inaugural-loop", Catalog.events.first().id)
+        assertEquals("couch-to-curb", Catalog.clubs.first().id)
+        assertEquals(
+            "A quiet morning loop along the water as the mist lifts. Even cadence, conversational tempo, and a guaranteed coffee spot reserved for the pack after cool-down.",
+            Catalog.event("sunrise-river")?.description,
+        )
+        assertEquals(
+            "Crisp mornings, conversational paces",
+            Catalog.club("harbor-striders")?.tagline,
+        )
+    }
 }

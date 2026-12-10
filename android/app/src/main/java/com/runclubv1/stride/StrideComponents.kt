@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -35,16 +36,91 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val Sky = Color(0xFFEDF6FB)
-val White = Color(0xFFFFFFFF)
-val Ink = Color(0xFF17243A)
-val Muted = Color(0xFF71889A)
-val StrideBlue = Color(0xFF147FA9)
-val StrideMint = Color(0xFF65AEC2)
-val PaleBlue = Color(0xFFDFF2FA)
-val Border = Color(0xFFDDEAF1)
-val ErrorRed = Color(0xFFB63F43)
-val Warm = Color(0xFFFFF1CE)
+internal data class StridePalette(
+    val isDark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val ink: Color,
+    val muted: Color,
+    val primary: Color,
+    val mint: Color,
+    val pale: Color,
+    val border: Color,
+    val error: Color,
+    val warm: Color,
+    val water: Color,
+    val waterHighlight: Color,
+    val star: Color,
+    val heroStart: Color,
+    val heroEnd: Color,
+    val heroText: Color,
+    val heroCaption: Color,
+)
+
+internal val DayStridePalette = StridePalette(
+    isDark = false,
+    background = Color(0xFFEDF6FB),
+    surface = Color(0xFFFFFFFF),
+    ink = Color(0xFF17243A),
+    muted = Color(0xFF71889A),
+    primary = Color(0xFF147FA9),
+    mint = Color(0xFF65AEC2),
+    pale = Color(0xFFDFF2FA),
+    border = Color(0xFFDDEAF1),
+    error = Color(0xFFB63F43),
+    warm = Color(0xFFFFF1CE),
+    water = Color(0xFF55B7D0),
+    waterHighlight = Color(0xFFB2E5EF),
+    star = Color(0xFFFFFFFF),
+    heroStart = Color(0xFF9ED6E8),
+    heroEnd = Color(0xFFE9F3D2),
+    heroText = Color(0xFF416F81),
+    heroCaption = Color(0xFF628B9A),
+)
+
+internal val NightStridePalette = StridePalette(
+    isDark = true,
+    background = Color(0xFF091326),
+    surface = Color(0xFF14213A),
+    ink = Color(0xFFE8F1FA),
+    muted = Color(0xFFA0B1C6),
+    primary = Color(0xFF7CD6F1),
+    mint = Color(0xFF75C8D4),
+    pale = Color(0xFF233952),
+    border = Color(0xFF34445D),
+    error = Color(0xFFFF9297),
+    warm = Color(0xFF493A2A),
+    water = Color(0xFF55B7D0),
+    waterHighlight = Color(0xFFB2E5EF),
+    star = Color(0xFFE6F4FF),
+    heroStart = Color(0xFF213451),
+    heroEnd = Color(0xFF17253B),
+    heroText = Color(0xFFD9EDF8),
+    heroCaption = Color(0xFFA0B9CA),
+)
+
+internal val LocalStridePalette = staticCompositionLocalOf { DayStridePalette }
+
+val Sky: Color
+    @Composable get() = LocalStridePalette.current.background
+val White: Color
+    @Composable get() = LocalStridePalette.current.surface.copy(alpha = 0.94f)
+val Ink: Color
+    @Composable get() = LocalStridePalette.current.ink
+val Muted: Color
+    @Composable get() = LocalStridePalette.current.muted
+val StrideBlue: Color
+    @Composable get() = LocalStridePalette.current.primary
+val StrideMint: Color
+    @Composable get() = LocalStridePalette.current.mint
+val PaleBlue: Color
+    @Composable get() = LocalStridePalette.current.pale
+val Border: Color
+    @Composable get() = LocalStridePalette.current.border
+val ErrorRed: Color
+    @Composable get() = LocalStridePalette.current.error
+val Warm: Color
+    @Composable get() = LocalStridePalette.current.warm
 
 @Composable
 fun ScreenColumn(
@@ -161,10 +237,11 @@ fun ChoiceChip(
 
 @Composable
 fun EventPhotoPlaceholder(title: String, inaugural: Boolean = false) {
+    val palette = LocalStridePalette.current
     val colors = if (inaugural) {
-        listOf(Color(0xFF9ED6E8), Color(0xFFE9F3D2))
+        listOf(palette.heroStart, palette.heroEnd)
     } else {
-        listOf(Color(0xFFB7DBEB), Color(0xFFC9DFE9))
+        listOf(palette.heroStart.copy(alpha = 0.82f), palette.heroEnd)
     }
     Box(
         modifier = Modifier
@@ -174,20 +251,21 @@ fun EventPhotoPlaceholder(title: String, inaugural: Boolean = false) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = Color(0xFF416F81), fontWeight = FontWeight.Bold, fontSize = 19.sp)
-            Text("PHOTO PLACEHOLDER", color = Color(0xFF628B9A), fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text(title, color = palette.heroText, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            Text("PHOTO PLACEHOLDER", color = palette.heroCaption, fontSize = 9.sp, letterSpacing = 1.5.sp)
         }
     }
 }
 
 @Composable
-fun MetaPill(text: String, background: Color = PaleBlue, foreground: Color = StrideBlue) {
+fun MetaPill(text: String, background: Color? = null, foreground: Color? = null) {
+    val palette = LocalStridePalette.current
     Text(
         text = text,
         modifier = Modifier
-            .background(background, CircleShape)
+            .background(background ?: palette.pale, CircleShape)
             .padding(horizontal = 10.dp, vertical = 6.dp),
-        color = foreground,
+        color = foreground ?: palette.primary,
         fontWeight = FontWeight.Bold,
         fontSize = 10.sp,
         letterSpacing = 0.3.sp,
@@ -207,14 +285,16 @@ fun openExternalUrl(context: Context, url: String) {
     }
 }
 
-fun launchRunApp(context: Context, scheme: String, playStoreUrl: String, packageId: String) {
+fun launchRunApp(context: Context, packageId: String, playStoreUrl: String) {
+    val launchIntent = context.packageManager.getLaunchIntentForPackage(packageId)
+    if (launchIntent == null) {
+        openExternalUrl(context, playStoreUrl)
+        return
+    }
+
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(scheme)))
+        context.startActivity(launchIntent)
     } catch (_: ActivityNotFoundException) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageId")))
-        } catch (_: ActivityNotFoundException) {
-            openExternalUrl(context, playStoreUrl)
-        }
+        openExternalUrl(context, playStoreUrl)
     }
 }

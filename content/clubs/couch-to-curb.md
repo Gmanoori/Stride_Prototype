@@ -1,5 +1,6 @@
 ---
 id: couch-to-curb
+sort_order: 1
 name: Couch to Curb
 tagline: New runners, zero pressure
 handles:

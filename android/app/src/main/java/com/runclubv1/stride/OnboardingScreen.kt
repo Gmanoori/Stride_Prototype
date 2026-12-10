@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,11 +16,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
@@ -27,20 +32,25 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
 import java.time.LocalDate
 
-private const val TOTAL_STEPS = 12
+private const val TOTAL_STEPS = 13
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -247,7 +257,21 @@ fun OnboardingScreen(
                             viewModel.updateDraft(draft.copy(activeSlots = draft.activeSlots.toggle(value)))
                         },
                     )
-                    11 -> OutlinedTextField(
+                    11 -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ThemeModeCard(
+                            modifier = Modifier.weight(1f),
+                            mode = StrideThemeMode.DAY,
+                            selected = state.themeMode == StrideThemeMode.DAY,
+                            onClick = { viewModel.setThemeMode(StrideThemeMode.DAY) },
+                        )
+                        ThemeModeCard(
+                            modifier = Modifier.weight(1f),
+                            mode = StrideThemeMode.NIGHT,
+                            selected = state.themeMode == StrideThemeMode.NIGHT,
+                            onClick = { viewModel.setThemeMode(StrideThemeMode.NIGHT) },
+                        )
+                    }
+                    12 -> OutlinedTextField(
                         value = draft.referrals.joinToString(", "),
                         onValueChange = { value ->
                             viewModel.updateDraft(
@@ -324,6 +348,7 @@ private fun stepTitle(step: Int) = when (step) {
     8 -> "How far are you happy to travel?"
     9 -> "Which days work for you?"
     10 -> "What time do you like to run?"
+    11 -> "How would you like Stride to feel?"
     else -> "Who should we invite along?"
 }
 
@@ -339,7 +364,51 @@ private fun stepHint(step: Int) = when (step) {
     8 -> "Choose a radius for nearby run suggestions."
     9 -> "Select any days that usually work."
     10 -> "Pick the time windows you prefer."
+    11 -> "Choose a look. The colors and moving backdrop update right away."
     else -> "This is optional. Separate multiple names with commas."
+}
+
+@Composable
+private fun ThemeModeCard(
+    modifier: Modifier,
+    mode: StrideThemeMode,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val isDay = mode == StrideThemeMode.DAY
+    val previewColors = if (isDay) {
+        listOf(Color(0xFFDBF5FB), Color(0xFF9ED6E8))
+    } else {
+        listOf(Color(0xFF172640), Color(0xFF344F73))
+    }
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        border = if (selected) BorderStroke(2.dp, StrideBlue) else null,
+        colors = CardDefaults.cardColors(containerColor = White),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.linearGradient(previewColors)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(if (isDay) "WATER" else "STARS", color = if (isDay) Color(0xFF416F81) else Color(0xFFD9E9FF), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            }
+            Text(mode.label, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(mode.description, color = Muted, fontSize = 11.sp, lineHeight = 15.sp)
+            if (selected) {
+                Text("Selected", color = StrideBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
 }
 
 private fun List<String>.toggle(value: String): List<String> =

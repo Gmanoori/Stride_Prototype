@@ -22,6 +22,17 @@ class StrideRepository(context: Context) {
 
     fun runnerToken(): String = runnerToken
 
+    fun loadThemeMode(): StrideThemeMode =
+        if (preferences.getString(KEY_THEME_MODE, null) == StrideThemeMode.NIGHT.name) {
+            StrideThemeMode.NIGHT
+        } else {
+            StrideThemeMode.DAY
+        }
+
+    fun saveThemeMode(themeMode: StrideThemeMode) {
+        preferences.edit().putString(KEY_THEME_MODE, themeMode.name).apply()
+    }
+
     fun loadPassport(): RunnerPassport? = preferences.getString(KEY_PASSPORT, null)?.let {
         parsePassport(JSONObject(it))
     }
@@ -274,6 +285,7 @@ class StrideRepository(context: Context) {
 
     companion object {
         private const val KEY_TOKEN = "runner_token"
+        private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_PASSPORT = "passport"
         private const val KEY_BOOKINGS = "bookings"
         private const val KEY_RUNS = "logged_runs"

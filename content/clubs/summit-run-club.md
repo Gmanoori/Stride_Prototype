@@ -1,5 +1,6 @@
 ---
 id: summit-run-club
+sort_order: 3
 name: Summit Run Club
 tagline: Elevation, endurance, camaraderie
 handles:

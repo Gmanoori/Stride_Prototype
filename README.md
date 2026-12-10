@@ -1,6 +1,6 @@
 # Stride
 
-Stride is a native Android running-community app built with Kotlin and Jetpack Compose. This branch contains the Android app; the React/Vite and Capacitor scaffolding has been removed from this branch.
+Stride is a native Android running-community app built with Kotlin and Jetpack Compose. This branch contains the Android app; the React/Vite and Capacitor scaffolding has been removed from this branch. The app also shows a short animated Stride mark during startup.
 
 ## Screenshots
 
@@ -75,9 +75,11 @@ stride.supabase.publishableKey=your-publishable-key
 
 Alternatively, Gradle reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the process environment. Apply `drizzle/migrations/0000_create_stride_v2_tables.sql` in the Supabase SQL editor. Only use the publishable/anon key in a client app; never put a service-role key in the APK.
 
-## Retained Reference Material
+## Markdown Content and Reference Material
 
-- `content/` holds the original event, club, and pincode data. The Android app currently uses the Kotlin catalog in `android/app/src/main/java/com/runclubv1/stride/Catalog.kt`; the Markdown files are retained as editable references and are not loaded at runtime.
+- `content/events/` and `content/clubs/` are the source for event and club data. Their YAML front matter supplies typed fields and `sort_order`; the Markdown body supplies each description. `content/pincodes.md` supplies the coordinates used for distance calculations.
+- Gradle runs `generateCatalogFromMarkdown` during the Android build and generates typed Kotlin data under `android/app/build/`. Compose screens keep their layout in Kotlin and read the generated data through `android/app/src/main/java/com/runclubv1/stride/Catalog.kt`. Edit the Markdown files; generated files are build outputs and should not be edited.
+- The image paths in the Markdown are references from the original prototype. The Android app currently uses native color placeholders because those image assets are not included.
 - `docs/markdown/stride-v2-copilot-build-prompt.md` and `Ideas.md` preserve the original product requirements and planning notes; neither is needed to build the APK.
 - `docs/screenshots/` contains the original prototype screenshots linked above.
 - `drizzle/migrations/` contains the Supabase schema used when configuring optional cloud sync.

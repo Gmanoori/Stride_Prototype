@@ -18,6 +18,253 @@ def buildConfigValue = { String value ->
 
 def supabaseUrl = localProperties.getProperty('stride.supabase.url', System.getenv('VITE_SUPABASE_URL') ?: '')
 def supabaseKey = localProperties.getProperty('stride.supabase.publishableKey', System.getenv('VITE_SUPABASE_PUBLISHABLE_KEY') ?: '')
+def contentRoot = rootProject.file('../content')
+def generatedCatalogDir = layout.buildDirectory.dir('generated/source/catalog/main')
+def generatedCatalogFile = generatedCatalogDir.map { it.file('GeneratedCatalogData.kt') }
+
+android.sourceSets.main.java.srcDir(generatedCatalogDir)
+
+def generateCatalogFromMarkdown = tasks.register('generateCatalogFromMarkdown') {
+    inputs.dir(contentRoot)
+    outputs.file(generatedCatalogFile)
+
+    doLast {
+        def parseScalar = { String raw ->
+            String value = raw.trim()
+            if (value.length() >= 2 &&
+                    ((value.startsWith('"') && value.endsWith('"')) ||
+                            (value.startsWith("'") && value.endsWith("'")))) {
+                value = value.substring(1, value.length() - 1)
+            }
+            value
+        }
+
+        def parseFrontMatter = { File file ->
+            List<String> lines = file.readLines('UTF-8')
+            if (lines.isEmpty() || lines[0].trim() != '---') {
+                throw new GradleException("Expected YAML front matter in ${file}")
+            }
+
+            int closingIndex = -1
+            for (int index = 1; index < lines.size(); index++) {
+                if (lines[index].trim() == '---') {
+                    closingIndex = index
+                    break
+                }
+            }
+            if (closingIndex < 0) {
+                throw new GradleException("Unclosed YAML front matter in ${file}")
+            }
+
+            Map<String, Object> fields = [:]
+            String section = null
+            for (int index = 1; index < closingIndex; index++) {
+                String line = lines[index]
+                String trimmed = line.trim()
+                if (trimmed.isEmpty()) continue
+
+                int indentation = (line =~ /^ */)[0].length()
+                if (trimmed.startsWith('- ')) {
+                    if (section == null || !(fields[section] instanceof List)) {
+                        throw new GradleException("Unexpected list item in ${file}: ${line}")
+                    }
+                    fields[section] << parseScalar(trimmed.substring(2))
+                    continue
+                }
+
+                int separator = line.indexOf(':')
+                if (separator <= indentation) {
+                    throw new GradleException("Malformed front matter in ${file}: ${line}")
+                }
+                String key = line.substring(indentation, separator).trim()
+                String rawValue = line.substring(separator + 1).trim()
+                if (indentation > 0) {
+                    if (section == null || !(fields[section] instanceof Map)) {
+                        throw new GradleException("Unexpected nested field in ${file}: ${line}")
+                    }
+                    fields[section][key] = parseScalar(rawValue)
+                } else if (rawValue.isEmpty()) {
+                    fields[key] = key == 'handles' ? [:] : []
+                    section = key
+                } else {
+                    fields[key] = parseScalar(rawValue)
+                    section = null
+                }
+            }
+
+            [
+                    fields: fields,
+                    body  : lines.subList(closingIndex + 1, lines.size()).join('\n').trim(),
+            ]
+        }
+
+        def required = { Map<String, Object> fields, String key, File file ->
+            Object value = fields[key]
+            if (value == null || value.toString().trim().isEmpty()) {
+                throw new GradleException("Missing required field '${key}' in ${file}")
+            }
+            value
+        }
+
+        def kotlinString = { Object value ->
+            String escaped = value.toString()
+                    .replace('\\', '\\\\')
+                    .replace('"', '\\"')
+                    .replace('$', '\\$')
+                    .replace('\r', '\\r')
+                    .replace('\n', '\\n')
+            '"' + escaped + '"'
+        }
+
+        def kotlinDouble = { Object value, File file, String key ->
+            BigDecimal number
+            try {
+                number = new BigDecimal(value.toString())
+            } catch (NumberFormatException error) {
+                throw new GradleException("Invalid number for '${key}' in ${file}: ${value}", error)
+            }
+            String literal = number.stripTrailingZeros().toPlainString()
+            literal.contains('.') ? literal : "${literal}.0"
+        }
+
+        def kotlinBoolean = { Object value, File file, String key ->
+            String literal = value.toString().toLowerCase()
+            if (!(literal in ['true', 'false'])) {
+                throw new GradleException("Invalid boolean for '${key}' in ${file}: ${value}")
+            }
+            literal
+        }
+
+        def kotlinInt = { Object value, File file, String key ->
+            String literal = value.toString()
+            if (!(literal ==~ /-?\d+/)) {
+                throw new GradleException("Invalid integer for '${key}' in ${file}: ${value}")
+            }
+            literal
+        }
+
+        def kotlinStringList = { Object value, File file, String key ->
+            if (!(value instanceof List)) {
+                throw new GradleException("Expected a list for '${key}' in ${file}")
+            }
+            "listOf(${value.collect { kotlinString(it) }.join(', ')})"
+        }
+
+        def markdownFiles = { File directory ->
+            if (!directory.isDirectory()) {
+                throw new GradleException("Missing Markdown content directory: ${directory}")
+            }
+            List<File> files = []
+            directory.eachFileRecurse { File file ->
+                if (file.isFile() && file.name.endsWith('.md')) files << file
+            }
+            files.sort { left, right -> left.name <=> right.name }
+        }
+
+        List<File> eventFiles = markdownFiles(new File(contentRoot, 'events'))
+        List<File> clubFiles = markdownFiles(new File(contentRoot, 'clubs'))
+        if (eventFiles.isEmpty() || clubFiles.isEmpty()) {
+            throw new GradleException('At least one event and one club Markdown file are required.')
+        }
+        def orderedDocuments = { List<File> files ->
+            List<Map> documents = files.collect { File file ->
+                [file: file, document: parseFrontMatter(file)]
+            }
+            documents.sort { left, right ->
+                int leftOrder = Integer.parseInt(required(left.document.fields, 'sort_order', left.file).toString())
+                int rightOrder = Integer.parseInt(required(right.document.fields, 'sort_order', right.file).toString())
+                leftOrder <=> rightOrder
+            }
+        }
+
+        StringBuilder source = new StringBuilder()
+        source.append('package com.runclubv1.stride\n\n')
+        source.append('internal object GeneratedCatalogData {\n')
+        source.append('    val events: List<RunEvent> = listOf(\n')
+        orderedDocuments(eventFiles).each { entry ->
+            File file = entry.file
+            Map document = entry.document
+            Map<String, Object> fields = document.fields
+            String description = document.body
+            source.append('        RunEvent(\n')
+            source.append("            id = ${kotlinString(required(fields, 'id', file))},\n")
+            source.append("            title = ${kotlinString(required(fields, 'title', file))},\n")
+            source.append("            clubId = ${kotlinString(required(fields, 'club', file))},\n")
+            source.append("            date = ${kotlinString(required(fields, 'date', file))},\n")
+            source.append("            time = ${kotlinString(required(fields, 'time', file))},\n")
+            source.append("            area = ${kotlinString(required(fields, 'area', file))},\n")
+            source.append("            pincode = ${kotlinString(required(fields, 'pincode', file))},\n")
+            source.append("            distanceKm = ${kotlinDouble(required(fields, 'distance_km', file), file, 'distance_km')},\n")
+            source.append("            pace = ${kotlinString(required(fields, 'pace', file))},\n")
+            source.append("            level = ${kotlinString(required(fields, 'level', file))},\n")
+            source.append("            surface = ${kotlinString(required(fields, 'surface', file))},\n")
+            source.append("            spots = ${kotlinInt(required(fields, 'spots', file), file, 'spots')},\n")
+            source.append("            popular = ${kotlinBoolean(required(fields, 'popular', file), file, 'popular')},\n")
+            source.append("            inaugural = ${kotlinBoolean(required(fields, 'inaugural', file), file, 'inaugural')},\n")
+            source.append("            postRun = ${kotlinString(required(fields, 'post_run', file))},\n")
+            source.append("            whatsapp = ${kotlinString(required(fields, 'whatsapp', file))},\n")
+            source.append("            description = ${kotlinString(description)},\n")
+            source.append('        ),\n')
+        }
+        source.append('    )\n\n')
+        source.append('    val clubs: List<RunClub> = listOf(\n')
+        orderedDocuments(clubFiles).each { entry ->
+            File file = entry.file
+            Map document = entry.document
+            Map<String, Object> fields = document.fields
+            String description = document.body
+            Object handles = required(fields, 'handles', file)
+            if (!(handles instanceof Map)) {
+                throw new GradleException("Expected handle fields in ${file}")
+            }
+            source.append('        RunClub(\n')
+            source.append("            id = ${kotlinString(required(fields, 'id', file))},\n")
+            source.append("            name = ${kotlinString(required(fields, 'name', file))},\n")
+            source.append("            tagline = ${kotlinString(required(fields, 'tagline', file))},\n")
+            source.append("            instagram = ${kotlinString(required(handles, 'instagram', file))},\n")
+            source.append("            strava = ${kotlinString(required(handles, 'strava', file))},\n")
+            source.append("            whatsapp = ${kotlinString(required(handles, 'whatsapp', file))},\n")
+            ['strength', 'vibe', 'cooldown', 'chemistry', 'access'].each { String score ->
+                source.append("            ${score} = ${kotlinDouble(required(fields, score, file), file, score)},\n")
+            }
+            source.append("            highlights = ${kotlinStringList(required(fields, 'highlights', file), file, 'highlights')},\n")
+            source.append("            description = ${kotlinString(description)},\n")
+            source.append('        ),\n')
+        }
+        source.append('    )\n\n')
+
+        File pincodeFile = new File(contentRoot, 'pincodes.md')
+        if (!pincodeFile.isFile()) {
+            throw new GradleException("Missing pincode Markdown file: ${pincodeFile}")
+        }
+        source.append('    val pincodes: Map<String, Pair<Double, Double>> = mapOf(\n')
+        pincodeFile.readLines('UTF-8').each { String line ->
+            String trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed == '---') return
+            def match = trimmed =~ /^(\d{6}):\s*([0-9.]+),\s*([0-9.]+)$/
+            if (!match.matches()) {
+                throw new GradleException("Malformed pincode row in ${pincodeFile}: ${line}")
+            }
+            source.append("        ${kotlinString(match.group(1))} to (${kotlinDouble(match.group(2), pincodeFile, 'latitude')} to ${kotlinDouble(match.group(3), pincodeFile, 'longitude')}),\n")
+        }
+        source.append('    )\n')
+        source.append('}\n')
+
+        File output = generatedCatalogFile.get().asFile
+        output.parentFile.mkdirs()
+        output.setText(source.toString(), 'UTF-8')
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(generateCatalogFromMarkdown)
+}
+
+tasks.configureEach { task ->
+    if (task.name.startsWith('compile') && task.name.endsWith('Kotlin')) {
+        task.dependsOn(generateCatalogFromMarkdown)
+    }
+}
 
 android {
     namespace 'com.runclubv1.stride'

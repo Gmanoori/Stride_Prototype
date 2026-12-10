@@ -1,5 +1,6 @@
 ---
 id: harbor-striders
+sort_order: 2
 name: Harbor Striders
 tagline: Crisp mornings, conversational paces
 handles:
