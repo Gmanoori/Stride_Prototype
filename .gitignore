@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 .vercel
+android/.gradle
+android/local.properties
+ios/Pods
+ios/App/Pods
 
 # Editor directories and files
 .vscode/*

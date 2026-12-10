@@ -6,6 +6,7 @@ import { formatPace } from '../lib/format'
 import { openRunApp, RUN_APPS } from '../lib/run-apps'
 import { cloud } from '../lib/cloud-client'
 import { runnerToken } from '../lib/token'
+import { toast } from 'sonner'
 
 export default function Track() {
   const [tab, setTab] = useState<'manual' | 'apps'>('manual')
@@ -44,7 +45,7 @@ export default function Track() {
         <div className="form-grid"><label>Event (optional)<select value={eventId} onChange={(e) => setEventId(e.target.value)}><option value="">Just a run</option>{events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}</select></label><label>Club (optional)<select value={clubId} onChange={(e) => setClubId(e.target.value)}><option value="">Not associated</option>{clubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}</select></label><label>Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><label>Distance in KM<input type="number" min="0.01" step="0.01" required value={distance} onChange={(e) => setDistance(e.target.value)} placeholder="5.0" /></label><label>Duration · Minutes<input type="number" min="0" value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="30" /></label><label>Duration · Seconds<input type="number" min="0" max="59" value={seconds} onChange={(e) => setSeconds(e.target.value)} placeholder="00" /></label></div>
         <div className="pace-preview"><Activity size={20} /><div><span>Calculated pace</span><strong>{pace} /km</strong></div></div>
         <button className="primary-button" type="submit">{saved ? <><Check size={17} /> Logged successfully</> : 'Save run'}</button>
-      </form> : <div className="apps-grid">{RUN_APPS.map((app) => <button type="button" key={app.id} onClick={() => openRunApp(app)}><span className={`app-icon ${app.id}`}><Smartphone size={24} /></span><strong>{app.name}</strong><small>Open app</small></button>)}</div>}
+      </form> : <div className="apps-grid">{RUN_APPS.map((app) => <button type="button" key={app.id} onClick={() => void openRunApp(app).catch(() => toast.error(`Could not open ${app.name} or its app store.`))}><span className={`app-icon ${app.id}`}><Smartphone size={24} /></span><strong>{app.name}</strong><small>Open app</small></button>)}</div>}
       {celebrate && <div className="modal-backdrop"><div className="celebration"><div className="badge-medal">1st</div><p>FIRST RUN</p><h2>You did it!</h2><span>Your inaugural run is complete. The “First Run” badge is now yours.</span><button className="primary-button" type="button" onClick={() => setCelebrate(false)}>Add to my passport</button></div></div>}
     </main>
   )

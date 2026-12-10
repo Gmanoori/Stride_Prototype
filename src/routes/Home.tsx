@@ -7,6 +7,8 @@ import { haversineKm } from '../lib/utils'
 import type { Passport, EventItem, ClubItem } from '../lib/types'
 import { cloud } from '../lib/cloud-client'
 import { runnerToken } from '../lib/token'
+import { openExternalUrl } from '../lib/external-links'
+import { toast } from 'sonner'
 
 export default function Home({ passport }: { passport: Passport }) {
   const [tab, setTab] = useState<'near' | 'popular'>('near')
@@ -37,7 +39,11 @@ export default function Home({ passport }: { passport: Passport }) {
       localStorage.setItem('stride-bookings-v2', JSON.stringify(next))
       if (cloud) await cloud.from('bookings').upsert({ runner_token: runnerToken(), event_id: event.id }, { onConflict: 'runner_token,event_id' })
     }
-    window.open(event.whatsapp, '_blank', 'noopener,noreferrer')
+    try {
+      await openExternalUrl(event.whatsapp)
+    } catch {
+      toast.error('Could not open the WhatsApp community link.')
+    }
   }
 
   return (
@@ -65,9 +71,12 @@ export default function Home({ passport }: { passport: Passport }) {
 function ClubCard({ club, index }: { club: ClubItem; index: number }) {
   const share = async (channel: 'instagram' | 'strava' | 'whatsapp') => {
     if (cloud) await cloud.from('handle_shares').insert({ runner_token: runnerToken(), club_id: club.id, channel })
-    if (channel === 'instagram') window.open(`https://instagram.com/${club.handles.instagram}`, '_blank', 'noopener,noreferrer')
-    if (channel === 'strava') window.open(`https://www.strava.com/clubs/${club.handles.strava}`, '_blank', 'noopener,noreferrer')
-    if (channel === 'whatsapp') window.open(club.handles.whatsapp, '_blank', 'noopener,noreferrer')
+    const url = channel === 'instagram'
+      ? `https://instagram.com/${club.handles.instagram}`
+      : channel === 'strava'
+        ? `https://www.strava.com/clubs/${club.handles.strava}`
+        : club.handles.whatsapp
+    await openExternalUrl(url)
   }
   const metrics = [['Strength', club.strength], ['Vibe', club.vibe], ['Cooldown', club.cooldown], ['Chemistry', club.chemistry], ['Access', club.access]] as const
   return (
@@ -75,7 +84,7 @@ function ClubCard({ club, index }: { club: ClubItem; index: number }) {
       <PhotoCarousel images={club.images} title={club.name} tone={index + 1} />
       <div className="club-card-body"><p className="club-name">{club.tagline}</p><h3>{club.name}</h3><p>{club.description}</p>
         <div className="metric-list">{metrics.map(([label, value]) => <div key={label}><div><span>{label}</span><strong>{value.toFixed(1)}</strong></div><div className="metric-track"><span style={{ width: `${value * 20}%` }} /></div></div>)}</div>
-        <div className="share-actions"><button type="button" onClick={() => share('instagram')}>Instagram</button><button type="button" onClick={() => share('strava')}>Strava</button><button type="button" onClick={() => share('whatsapp')}>WhatsApp</button></div>
+        <div className="share-actions"><button type="button" onClick={() => void share('instagram').catch(() => toast.error('Could not open this club link.'))}>Instagram</button><button type="button" onClick={() => void share('strava').catch(() => toast.error('Could not open this club link.'))}>Strava</button><button type="button" onClick={() => void share('whatsapp').catch(() => toast.error('Could not open this club link.'))}>WhatsApp</button></div>
       </div>
     </article>
   )

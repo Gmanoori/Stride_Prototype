@@ -1,3 +1,7 @@
+import { AppLauncher } from '@capacitor/app-launcher'
+import { Capacitor } from '@capacitor/core'
+import { openExternalUrl } from './external-links'
+
 export type RunApp = { id: string; name: string; scheme: string; playStore: string }
 
 export const RUN_APPS: RunApp[] = [
@@ -6,12 +10,24 @@ export const RUN_APPS: RunApp[] = [
   { id: 'samsung', name: 'Samsung Health', scheme: 'samsunghealth://', playStore: 'https://play.google.com/store/apps/details?id=com.sec.android.app.shealth' },
 ]
 
-export function openRunApp(app: RunApp): void {
+export async function openRunApp(app: RunApp): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await AppLauncher.openUrl({ url: app.scheme })
+    } catch {
+      const storeUrl = Capacitor.getPlatform() === 'ios'
+        ? `https://apps.apple.com/search?term=${encodeURIComponent(app.name)}`
+        : app.playStore
+      await openExternalUrl(storeUrl)
+    }
+    return
+  }
+
   const start = Date.now()
   window.location.href = app.scheme
   window.setTimeout(() => {
     if (document.visibilityState === 'visible' && Date.now() - start < 1500) {
-      window.open(app.playStore, '_blank', 'noopener,noreferrer')
+      void openExternalUrl(app.playStore)
     }
   }, 900)
 }
